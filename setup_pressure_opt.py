@@ -148,14 +148,16 @@ def cmd_density(args):
     atoms = read_coord(d / "coord")
     lo = [min(a[i] for a in atoms) - args.margin for i in range(3)]
     hi = [max(a[i] for a in atoms) + args.margin for i in range(3)]
-    center = [(l + h) / 2 for l, h in zip(lo, hi)]
+    # TM 8.0.1 applies the "origin" line with x and z swapped (verified
+    # 2026-12-04), so the box is centred on 0 0 0 and made wide enough.
+    halves = [max(abs(l), abs(h)) for l, h in zip(lo, hi)]
     lines = ["$pop mulliken loewdin nbo paboon", "$pointval fmt=cub"]
     for i in range(3):
-        half = (hi[i] - lo[i]) / 2
+        half = halves[i]
         npts = math.ceil(2 * half / args.spacing) + 1
         vec = " ".join("1" if j == i else "0" for j in range(3))
         lines.append(f" grid{i + 1} vector {vec} range {-half:.4f},{half:.4f} points {npts}")
-    lines.append(" origin " + " ".join(f"{c:.4f}" for c in center))
+    lines.append(" origin 0.0 0.0 0.0")
     control = d / "control"
     text = drop_groups(control.read_text(), ("pop", "pointval"))
     control.write_text(insert(text, "\n".join(lines)))

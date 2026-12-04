@@ -74,6 +74,8 @@ def bader(path, atoms):
 
 def collect(d):
     atoms = read_coord(d / "coord")
+    from bond_field_analysis import Cube, check_alignment  # imports this module
+    check_alignment(Cube(d / "td.cub"), atoms)
     proper = (d / "proper.out").read_text()
     tight = (d / "ridft_tight.out").read_text()
     n = len(atoms)
