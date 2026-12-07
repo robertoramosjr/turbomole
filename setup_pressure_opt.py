@@ -125,8 +125,9 @@ def cmd_pressure(args):
     keep = [n for n in STALE if n not in ("optimize", "statpt", "scfiterlimit", "maxcor", "ricore")]
     text = drop_groups((dst / "control").read_text(), keep)
     if args.gpa > 0:
-        # outer iswig radii avoid negative GOSTSHYP amplitudes (artepillin C, 10 GPa)
-        text = insert(text, f"$cosmo\n   outeriswigs\n   routf= 0.25\n   gauss\n   pressure gpa= {args.gpa:g}")
+        # outer iswig radii avoid negative GOSTSHYP amplitudes (artepillin C: routf 0.25
+        # failed during the 10 GPa optimization; 0.45 passed single points at 10/60 GPa)
+        text = insert(text, f"$cosmo\n   outeriswigs\n   routf= 0.45\n   gauss\n   pressure gpa= {args.gpa:g}")
     check_control(text)
     (dst / "control").write_text(text)
 
