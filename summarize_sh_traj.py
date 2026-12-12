@@ -10,6 +10,7 @@ Usage: python3 summarize_sh_traj.py <traj_dir> [...] [--csv out.csv] [--s0-dir D
 """
 import argparse
 import csv
+import json
 import os
 import re
 import sys
@@ -54,9 +55,11 @@ def summarize(traj_dir, s0_dir=None):
     if not os.path.isdir(traj_dir):
         raise FileNotFoundError(traj_dir)
     s0_dir = s0_dir or os.path.join(traj_dir, "s0")
+    meta = os.path.join(traj_dir, "meta.json")  # CNNC por isomero (trans: 4 22 23 7)
+    atoms = json.load(open(meta))["cnnc"] if os.path.exists(meta) else ATOMS
     r = dict.fromkeys(COLS)
     r["traj"] = os.path.basename(traj_dir)
-    f1 = read(os.path.join(traj_dir, "mdlog.1"), NAT, ATOMS) if os.path.exists(
+    f1 = read(os.path.join(traj_dir, "mdlog.1"), NAT, atoms) if os.path.exists(
         os.path.join(traj_dir, "mdlog.1")) else []
     r["t_end_s1_fs"] = f1[-1][0] if f1 else None
     hops = _hop_steps(os.path.join(traj_dir, "event.yaml"))
@@ -71,7 +74,7 @@ def summarize(traj_dir, s0_dir=None):
     if f1:
         r["cnnc_hop"] = min(f1, key=lambda x: abs(x[0] - r["t_hop_fs"]))[1]
     p0 = os.path.join(s0_dir, "mdlog.1")
-    f0 = read(p0, NAT, ATOMS) if os.path.exists(p0) else []
+    f0 = read(p0, NAT, atoms) if os.path.exists(p0) else []
     r["t_end_s0_fs"] = f0[-1][0] if f0 else None
     if not f0 or f0[-1][0] - r["t_hop_fs"] < MIN_S0_FS:
         r["status"] = "died_S0"

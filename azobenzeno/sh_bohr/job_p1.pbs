@@ -5,6 +5,7 @@
 #PBS -l walltime=03:00:00
 #PBS -j oe
 #PBS -o job.log
+#PBS -M robeerto.aguiar.ramos@gmail.com
 #PBS -m abe
 # P1: escala (K x T = 40) e $senex. 6 passos de SH numa IC cis, K cópias por configuração.
 cd $PBS_O_WORKDIR

@@ -1,0 +1,16 @@
+#!/bin/bash
+#PBS -q par40
+#PBS -j oe
+#PBS -M robeerto.aguiar.ramos@gmail.com
+#PBS -m abe
+# qsub -N <nome> -l nodes=1:ppn=<K*T> -l walltime=HH:MM:SS -o <log> -v LIST=<lista>,K=<slots>,T=<threads> job_sh.pbs
+# LIST: uma linha por trajetória: "<T_dir> <SEG> <TMAX_fs>"
+cd $PBS_O_WORKDIR
+ulimit -s unlimited
+S=$HOME/work_turbomole/scripts/azobenzeno/sh_bohr
+: ${LIST:?} ${K:?} ${T:?}
+echo "host=$(hostname) K=$K T=$T ppn=$(wc -l < $PBS_NODEFILE) $(date)"; free -g | head -2
+trap 'pkill -TERM -u $USER -x jobex; pkill -TERM -u $USER -f "ridft|egrad|rdgrad|frog"; exit 1' TERM
+sed 's/[[:space:]]*$//; /^$/d' $LIST | xargs -P $K -L 1 sh -c 'bash "$0" "$1" "'$T'" "$2" "$3"' $S/run_sh_traj.sh &
+wait $!
+echo ALL_DONE $(date)
