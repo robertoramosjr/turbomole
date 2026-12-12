@@ -51,7 +51,7 @@ def make(prev, new, nsteps):
     m, n2 = re.subn(r"^\$md_status\n(?:[^$\n].*\n)+", f"$md_status\n  free\n  from t= {t0 - dt:.10f}       until t=  {t0:.10f}\n", m, flags=re.M)
     m, n3 = re.subn(r"^(\$md_action\n\s*fix total energy\n\s*from t=).*$", rf"\g<1> {t0:.10f}", m, flags=re.M)
     m, n4 = re.subn(r"^\s*\d+(\s+mdlog\.1)\s*$", r"       0\1", m, flags=re.M)
-    m = re.sub(r"^\$tsteps.*\n", "", m, flags=re.M)
+    assert re.search(r"^\$tsteps\s+\d+", m, flags=re.M), "mdmaster sem $tsteps: o frog reiniciaria as amplitudes"
     assert (n1, n2, n3, n4) == (1, 1, 1, 1), (n1, n2, n3, n4)
     (new / "mdmaster").write_text(m)
     return t0, cyc
