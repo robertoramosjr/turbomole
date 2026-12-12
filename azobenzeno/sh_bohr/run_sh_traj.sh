@@ -56,7 +56,9 @@ while :; do
     log "$d rc=$rc frames=$nf wall=$(( $(date +%s) - t0 ))s t_end=$(last_t mdlog.1)fs"
     cd "$T_DIR"
     [ $rc = 124 ] && { fail=STALLED; break; }
-    tail -20 $d/jobex.out | grep -q 'ended abnormally' && { fail=ABNORMAL; break; }
+    # o `stop` do vigia (so apos o salto) tambem e lido pelo egrad: se pega o modulo rodando, ele aborta; nao e falha
+    tail -20 $d/jobex.out | grep -q 'ended abnormally' &&
+      ! { grep -q 'event: hop' $d/event.yaml 2>/dev/null && grep -q 'Found stop file' $d/job.last; } && { fail=ABNORMAL; break; }
     if grep -q 'event: hop' $d/event.yaml 2>/dev/null; then touch $d/SEG_OK; hopdir=$d; break; fi
     (( nf >= SEG + 1 )) || { fail=SHORT; break; }
     touch $d/SEG_OK
