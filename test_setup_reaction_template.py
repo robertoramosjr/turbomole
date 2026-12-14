@@ -1,0 +1,55 @@
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from setup_reaction_template import patch_control
+
+BASE = ("$title\n$coord    file=coord\n$scfiterlimit       30\n$scfconv        7\n"
+        "$maxcor    2500 MiB  per_core\n$ricore      500\n$dft\n   functional pbe0\n"
+        "   gridsize   m4\n$rij\n$end\n")
+
+
+def test_patch_adds_cosmo_gcm():
+    out = patch_control(BASE, cosmo=True)
+    assert "$cosmo\n   solvent=water\n   gauss\n" in out
+    assert out.index("$cosmo") < out.index("$end")
+
+
+def test_patch_no_cosmo():
+    assert "$cosmo" not in patch_control(BASE, cosmo=False)
+
+
+def test_patch_sets_limits():
+    out = patch_control(BASE, cosmo=True)
+    assert "$scfiterlimit 1500" in out
+    assert "$maxcor 500 MiB per_core" in out
+    assert "$ricore 4000" in out
+    assert "2500 MiB" not in out
+    assert out.count("$scfiterlimit") == 1 and out.count("$maxcor") == 1
+
+
+def test_patch_statpt_tight():
+    out = patch_control(BASE, cosmo=True)
+    for kw in ("threchange   1.0d-7", "thrmaxgrad   5.0d-4", "thrrmsgrad   2.0d-4",
+               "thrmaxdispl  5.0d-4", "thrrmsdispl  2.0d-4"):
+        assert kw in out
+    assert "itrvec" not in out
+
+
+def test_patch_itrvec():
+    out = patch_control(BASE, cosmo=True, itrvec=3)
+    block = out[out.index("$statpt"):]
+    assert "itrvec 3" in block and "hssupdate powell" in block
+
+
+def test_patch_idempotent():
+    once = patch_control(BASE, cosmo=True, itrvec=2)
+    assert patch_control(once, cosmo=True, itrvec=2) == once
+
+
+def test_patch_keeps_single_end():
+    out = patch_control(patch_control(BASE, cosmo=True), cosmo=True)
+    assert out.count("$end") == 1 and out.rstrip().endswith("$end")
+
+
+def test_patch_denconv():
+    out = patch_control(BASE + "$denconv 1d-5\n", cosmo=False)
+    assert "$denconv 1d-7" in out and out.count("$denconv") == 1
