@@ -83,6 +83,9 @@ Usage:
     cd ../bse && ridft > ridft.out && escf > escf_bse.out
 """
 
+import sys as _sys, os as _os
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), ".."))
+from setup_reaction_template import check_electrons  # charge guard (2026-12-15)
 import argparse
 import os
 import re
@@ -174,6 +177,7 @@ def run_ground_state_steps(send, charge, functional, grid):
     send("b all def2-TZVP", wait=2.0)
     send("*", wait=1.0)
     send("eht", wait=1.0)
+    send("y", wait=1.0)  # default Hueckel parameters, asked BEFORE the charge
     send(str(charge), wait=1.0)
     send("", wait=1.5)
     send("", wait=1.5)
@@ -338,6 +342,10 @@ def main():
     build_bse_dir(bse_dir, args.charge, args.functional, args.grid,
                   args.nstates, args.scfconv,
                   os.path.join(bse_dir, "define_session.log"))
+
+    for _d in (gw_dir, bse_dir):
+        check_electrons(open(os.path.join(_d, "control")).read(),
+                        open(os.path.join(_d, "coord")).read(), args.charge)
 
     print(f"Template ready in {args.output_dir}/:\n"
           f"  gw/  -- {args.functional}-D3(BJ)/def2-TZVP + RI-GW"

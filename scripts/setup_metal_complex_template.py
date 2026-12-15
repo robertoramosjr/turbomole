@@ -48,6 +48,9 @@ Usage:
         --output-dir pbe0_m5_d3_loose
 """
 
+import sys as _sys, os as _os
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), ".."))
+from setup_reaction_template import check_electrons  # charge guard (2026-12-15)
 import argparse
 import os
 import re
@@ -144,6 +147,7 @@ def run_define(work_dir, charge, functional, grid, log_path):
         send("b all def2-TZVP", wait=2.0)
         send("*", wait=1.0)
         send("eht", wait=1.0)
+        send("y", wait=1.0)  # default Hueckel parameters, asked BEFORE the charge
         send(str(charge), wait=1.0)
         # Robust to any number of extra transition-metal EHT-guess /
         # natural-orbital confirmations between charge entry and the
@@ -204,6 +208,7 @@ def main():
 
     with open(control_path) as f:
         text = f.read()
+    check_electrons(text, open(coord_dest).read(), args.charge)
     if args.functional not in text:
         raise RuntimeError(
             f"control does not show the expected {args.functional} setup -- "
