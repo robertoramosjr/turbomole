@@ -72,13 +72,16 @@ def species_of(reaction):
     return sorted(set(reaction[0]) | set(reaction[1]))
 
 
-def build(bench):
+RADICALS = ("oh_rad", "no2_rad", "fh_rad")
+
+
+def build(bench, rohf=False):
     """Return (rows, d1 per species) for every functional and observable."""
     species = sorted({s for r in REACTIONS.values() for s in species_of(r)})
     ref, d1 = {}, {}
     for s in species:
-        ref[s], d1[s] = parse_cc(
-            read(os.path.join(bench, s, "sp_ccsdt-f12", "ccsdf12.out")))
+        folder = "sp_ccsdt-f12-rohf" if rohf and s in RADICALS else "sp_ccsdt-f12"
+        ref[s], d1[s] = parse_cc(read(os.path.join(bench, s, folder, "ccsdf12.out")))
     rows = []
     for func in FUNCTIONALS:
         energies, seconds = {}, {}
@@ -103,10 +106,13 @@ def main():
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--bench", default=os.path.expanduser(
         "~/work_turbomole/luminol_onooh/_bench"))
+    parser.add_argument("--rohf", action="store_true",
+                        help="use the ROHF-based CC references for the radicals")
     parser.add_argument("--out", help="CSV path (default: <bench>/bench_table.csv)")
     args = parser.parse_args()
-    rows, d1 = build(args.bench)
-    out = args.out or os.path.join(args.bench, "bench_table.csv")
+    rows, d1 = build(args.bench, args.rohf)
+    out = args.out or os.path.join(
+        args.bench, "bench_table_rohf.csv" if args.rohf else "bench_table.csv")
     with open(out, "w", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
         writer.writeheader()
