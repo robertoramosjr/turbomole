@@ -85,3 +85,10 @@ def test_check_electrons_catches_ignored_charge():
     except ValueError:
         return
     raise AssertionError("neutral occupation accepted for an anion")
+
+
+def test_custom_epsilon_replaces_solvent_water():
+    out = patch_control(BASE, cosmo=True, epsilon=80.4)
+    assert "epsilon=80.4" in out and "refind=1.3334" in out and "gauss" in out
+    assert "solvent=water" not in out
+    assert "solvent=water" in patch_control(BASE, cosmo=True)

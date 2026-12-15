@@ -60,7 +60,7 @@ def _drop_group(text, key):
 
 
 def patch_control(text, *, cosmo, maxcor_mib=500, ricore=4000,
-                  scfiterlimit=1500, statpt_tight=True, itrvec=0):
+                  scfiterlimit=1500, statpt_tight=True, itrvec=0, epsilon=None):
     """Return control text with the managed data groups (re)written once.
 
     Idempotent: managed groups are removed first and appended before $end.
@@ -80,7 +80,8 @@ def patch_control(text, *, cosmo, maxcor_mib=500, ricore=4000,
     if statpt:
         extra += "$statpt\n" + statpt
     if cosmo:
-        extra += COSMO_BLOCK
+        extra += COSMO_BLOCK if epsilon is None else (
+            f"$cosmo\n   epsilon={epsilon}\n   refind=1.3334\n   gauss\n")
     return text + extra + "$end\n"
 
 
@@ -151,6 +152,8 @@ def build_arg_parser():
                    help="rij: RI-J; rijk: RI-J + RI-K; senex: RI-J + $senex")
     p.add_argument("--disp", choices=["d3bj", "d3zero", "none"], default="d3bj")
     p.add_argument("--cosmo", action=argparse.BooleanOptionalAction, default=True)
+    p.add_argument("--epsilon", type=float, default=None,
+                   help="COSMO permittivity (refind 1.3334); default: solvent=water (80.10)")
     p.add_argument("--itrvec", type=int, default=0,
                    help="Transition vector index (statpt order) for jobex -trans; 0 = minimum")
     p.add_argument("--scfconv", type=int, default=None, help="Override $scfconv")
@@ -259,7 +262,8 @@ def main():
     check_electrons(text, open(coord).read(), args.charge)
 
     text = add_disp_senex(text, args.disp, args.ri == "senex")
-    text = patch_control(text, cosmo=args.cosmo, itrvec=args.itrvec, ricore=args.ricore)
+    text = patch_control(text, cosmo=args.cosmo, itrvec=args.itrvec, ricore=args.ricore,
+                         epsilon=args.epsilon)
     if args.scfconv:
         text = re.sub(r"^\$scfconv\s+\d+", f"$scfconv   {args.scfconv}", text, flags=re.MULTILINE)
     if args.functional.startswith("r2scan"):

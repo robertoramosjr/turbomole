@@ -20,7 +20,7 @@ def lambda_inner_4pt(e_D_D, e_D_Dp, e_Dp_Dp, e_Dp_D):
     return ((e_D_Dp - e_D_D) + (e_Dp_D - e_Dp_Dp)) * HARTREE_KCAL
 
 
-def lambda_outer(a1_A, a2_A, R_A, n=1.3334, eps=80.10):
+def lambda_outer(a1_A, a2_A, R_A, n=1.3334, eps=80.4):
     """Two-sphere solvent reorganization energy, one electron transferred."""
     return COULOMB_KCAL_A * (0.5 / a1_A + 0.5 / a2_A - 1.0 / R_A) * (1 / n ** 2 - 1 / eps)
 
