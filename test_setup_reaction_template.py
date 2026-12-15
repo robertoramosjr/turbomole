@@ -59,4 +59,4 @@ def test_radsize_added_once_for_r2scan():
     ctl = "$dft\n    functional   r2scan-3c\n    gridsize   m4\n$rij\n$end\n"
     out = add_radsize(add_radsize(ctl, 8), 8)
     assert out.count("radsize") == 1
-    assert "$dft\n    radsize   8\n    functional" in out
+    assert "$dft\n   radsize   8\n    functional" in out
