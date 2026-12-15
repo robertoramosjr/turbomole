@@ -31,14 +31,21 @@ def read_geometry(path):
     return els, np.array(xyz)
 
 
-def _maps(R, els, X, tol=TOL):
+def _perm(R, els, X, tol=TOL):
+    """Atom permutation induced by R (None if R does not map the molecule onto itself)."""
     Y = X @ R.T
+    perm = []
     for i, e in enumerate(els):
         d = np.linalg.norm(X - Y[i], axis=1)
         d[[k for k, ek in enumerate(els) if ek != e]] = 9e9
+        perm.append(int(d.argmin()))
         if d.min() > tol:
-            return False
-    return True
+            return None
+    return tuple(perm) if len(set(perm)) == len(perm) else None
+
+
+def _maps(R, els, X, tol=TOL):
+    return _perm(R, els, X, tol) is not None
 
 
 def _rot(axis, ang):
@@ -54,7 +61,8 @@ def symmetry_number(els, X, tol=TOL):
     m = np.array([{"h": 1.008, "c": 12.011, "n": 14.007, "o": 15.999}.get(e, 20.0) for e in els])
     X = X - (m[:, None] * X).sum(0) / m.sum()
     # linear
-    if np.linalg.matrix_rank(X, tol=1e-3) <= 1:
+    ax = np.linalg.svd(X, full_matrices=False)[2][0]
+    if np.linalg.norm(X - np.outer(X @ ax, ax), axis=1).max() < tol:
         return 2 if _maps(-np.eye(3), els, X, tol) else 1
     axes = []
     for v in X:
@@ -68,14 +76,14 @@ def symmetry_number(els, X, tol=TOL):
         if np.linalg.norm(df) > 1e-3: axes.append(df)
     Is = np.einsum("i,ij,ik->jk", m, X, X)  # inertia-like tensor eigvecs as extra axes
     axes += list(np.linalg.eigh(Is)[1].T)
-    found = {tuple(np.round(np.eye(3).ravel(), 2))}
+    found = {tuple(range(len(els)))}  # operations identified by the atom permutation they induce
     for ax in axes:
         for n in range(2, 9):
             for k in range(1, n):
                 R = _rot(ax, 2 * np.pi * k / n)
-                key = tuple(np.round(R.ravel(), 2))
-                if key not in found and _maps(R, els, X, tol):
-                    found.add(key)
+                p = _perm(R, els, X, tol)
+                if p is not None:
+                    found.add(p)
     return len(found)
 
 
