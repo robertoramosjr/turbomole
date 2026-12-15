@@ -14,7 +14,7 @@
 # Resumable TURBOMOLE reaction-path job (harpia, TM 8.0.1): minimum or
 # transition-state optimization, analytic Hessian, freeh (scale 1.0).
 # Each stage is validated by TEXT and marked in <dir>/.stages/:
-#   OPT_OK (GEO_OPT_CONVERGED), FREQ_OK (aoforce "ended normally", no '*'
+#   OPT_OK (GEO_OPT_CONVERGED), FREQ_OK (aoforce "force : all done", no '*'
 #   in vibspectrum), THERMO_OK (freeh in a copy), FAILED (with reason).
 # Memory rule on harpia: --mem = 900M x cpus-per-task (16 -> 14400M).
 #
@@ -62,7 +62,9 @@ run_freq() {
   [ -f .stages/FREQ_OK ] && return 0
   WATCHDOG_IDLE_SEC=7200 run_watched aoforce > aoforce.out 2> aoforce.err; rc=$?
   [ $rc -eq 124 ] && fail "aoforce stalled (watchdog)"
-  grep -q "ended normally" aoforce.err aoforce.out || fail "aoforce: not ended normally"
+  # TM 8.0.1 success marker is "force : all done" (no "ended normally" banner)
+  grep -q "force : all done" aoforce.out || fail "aoforce: no 'all done'"
+  grep -q "ended abnormally" aoforce.out aoforce.err && fail "aoforce: ended abnormally"
   grep -q '\*\*\*\*' vibspectrum && fail "aoforce: '*' in vibspectrum (Hessian overflow)"
   # imaginary modes are printed as negative wavenumbers
   awk '$1 ~ /^[0-9]+$/ && $3+0 < 0 {print $1, $3}' vibspectrum > imaginary_modes.txt
@@ -76,7 +78,8 @@ run_thermo() {
   cp control coord energy vibspectrum basis auxbasis thermo_freeh/ 2>/dev/null
   cp mos alpha beta thermo_freeh/ 2>/dev/null
   ( cd thermo_freeh && printf '\n1.0\n\nq\n' | freeh > freeh.out 2> freeh.err )
-  grep -q "chem.pot." thermo_freeh/freeh.out || fail "freeh: no chem.pot. line"
+  # "chem.pot." also appears in the footer: require the 298.15 K data row
+  grep -A4 "chem.pot." thermo_freeh/freeh.out | grep -q "^ *298\.15" || fail "freeh: no 298.15 K row"
   touch .stages/THERMO_OK
 }
 

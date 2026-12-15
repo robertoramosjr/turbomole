@@ -97,6 +97,13 @@ def add_disp_senex(text, disp, senex):
     return text.replace("$end", lines + "$end", 1)
 
 
+def add_radsize(text, radsize):
+    """Write 'radsize N' inside $dft (manual 8.0 L3890: r2SCAN wants 8)."""
+    text = re.sub(r"^\s*radsize\s+\d+\s*\n", "", text, flags=re.MULTILINE)
+    return re.sub(r"^\$dft[^\n]*\n", lambda m: m.group(0) + f"   radsize   {radsize}\n",
+                  text, count=1, flags=re.MULTILINE)
+
+
 def build_arg_parser():
     p = argparse.ArgumentParser(
         description="Build a Turbomole reaction-path template (optional COSMO-GCM).")
@@ -214,6 +221,8 @@ def main():
 
     text = add_disp_senex(text, args.disp, args.ri == "senex")
     text = patch_control(text, cosmo=args.cosmo, itrvec=args.itrvec)
+    if args.functional.startswith("r2scan"):
+        text = add_radsize(text, 8)
     with open(control_path, "w") as f:
         f.write(text)
     shell = "UHF" if re.search(r"^\$uhf\b", text, re.MULTILINE) else "RHF"

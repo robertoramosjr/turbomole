@@ -1,6 +1,6 @@
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from setup_reaction_template import patch_control
+from setup_reaction_template import add_radsize, patch_control
 
 BASE = ("$title\n$coord    file=coord\n$scfiterlimit       30\n$scfconv        7\n"
         "$maxcor    2500 MiB  per_core\n$ricore      500\n$dft\n   functional pbe0\n"
@@ -53,3 +53,10 @@ def test_patch_keeps_single_end():
 def test_patch_denconv():
     out = patch_control(BASE + "$denconv 1d-5\n", cosmo=False)
     assert "$denconv 1d-7" in out and out.count("$denconv") == 1
+
+
+def test_radsize_added_once_for_r2scan():
+    ctl = "$dft\n    functional   r2scan-3c\n    gridsize   m4\n$rij\n$end\n"
+    out = add_radsize(add_radsize(ctl, 8), 8)
+    assert out.count("radsize") == 1
+    assert "$dft\n    radsize   8\n    functional" in out
