@@ -40,15 +40,27 @@ def run_define(work_dir, charge, maxcor_mib, log_path):
         def send(line, quiet=2.0):
             log.write(f"\n>>>>> {line!r}\n")
             child.sendline(line)
+            chunks = []
             while True:
                 try:
-                    log.write(child.read_nonblocking(100000, quiet))
+                    chunks.append(child.read_nonblocking(100000, quiet))
                 except (pexpect.TIMEOUT, pexpect.EOF):
                     break
+            text = "".join(chunks)
+            log.write(text)
+            return text
 
         for line in ("", "", "a coord", "*", "no", f"b all {BASIS}", "*",
-                     "eht", "y", str(charge), "y"):
-            send(line)
+                     "eht", "y", str(charge)):
+            out = send(line)
+        # open shells ask more occupation questions than closed shells: accept
+        # the defaults until the GENERAL MENU shows up
+        for answer in ("y", "", "", ""):
+            if "GENERAL MENU" in out:
+                break
+            out = send(answer)
+        if "GENERAL MENU" not in out:
+            raise RuntimeError(f"define: no GENERAL MENU -- check {log_path}")
         for line in ("cc", "freeze", "*", "cbas", f"b all {BASIS}", "*",
                      "memory", str(maxcor_mib), "ricc2", "ccsd(t)", "*",
                      "f12", "*", "cabs", f"b all {BASIS}", "*",
