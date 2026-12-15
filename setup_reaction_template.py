@@ -113,14 +113,24 @@ def check_composite(functional, basis, disp):
 
 ATOMIC_NUMBER = {"h": 1, "he": 2, "li": 3, "be": 4, "b": 5, "c": 6, "n": 7, "o": 8,
                  "f": 9, "ne": 10, "na": 11, "mg": 12, "al": 13, "si": 14, "p": 15,
-                 "s": 16, "cl": 17}
+                 "s": 16, "cl": 17, "ar": 18, "k": 19, "ca": 20, "sc": 21, "ti": 22,
+                 "v": 23, "cr": 24, "mn": 25, "fe": 26, "co": 27, "ni": 28, "cu": 29,
+                 "zn": 30, "ga": 31, "ge": 32, "as": 33, "se": 34, "br": 35, "kr": 36}
 
 
 def check_electrons(control_text, coord_text, charge):
-    """Occupied electrons in control must equal sum(Z) - charge (all-electron)."""
+    """Occupied electrons in control must equal sum(Z) - charge (all-electron).
+    Skipped (with a warning) for ECP runs (Z > 36) or unknown elements."""
+    if "$ecp" in control_text:
+        print("WARNING: $ecp in control; electron-count guard skipped")
+        return
     block = coord_text.split("$coord", 1)[1].split("$", 1)[0]
-    nuclear = sum(ATOMIC_NUMBER[line.split()[3].lower()]
-                  for line in block.split("\n")[1:] if len(line.split()) >= 4)
+    try:
+        nuclear = sum(ATOMIC_NUMBER[line.split()[3].lower()]
+                      for line in block.split("\n")[1:] if len(line.split()) >= 4)
+    except KeyError as e:
+        print(f"WARNING: element {e} not in ATOMIC_NUMBER; electron-count guard skipped")
+        return
     electrons = 0
     for group in ("closed shells", "alpha shells", "beta shells"):
         m = re.search(rf"^\${group}\s*\n((?:(?!\$).*\n)*)", control_text, re.MULTILINE)

@@ -92,3 +92,16 @@ def test_custom_epsilon_replaces_solvent_water():
     assert "epsilon=80.4" in out and "refind=1.3334" in out and "gauss" in out
     assert "solvent=water" not in out
     assert "solvent=water" in patch_control(BASE, cosmo=True)
+
+
+def test_check_electrons_skips_ecp_and_unknown_elements(capsys):
+    from setup_reaction_template import check_electrons
+    control = "$closed shells\n a  1-5  ( 2 )\n$end\n"
+    check_electrons(control + "$ecp\n", "$coord\n 0 0 0 o\n 0 0 1 h\n$end\n", 0)  # no raise
+    check_electrons(control, "$coord\n 0 0 0 pd\n$end\n", 0)  # unknown element: warn, no raise
+    assert "guard skipped" in capsys.readouterr().out
+
+
+def test_check_electrons_covers_3d_metals():
+    from setup_reaction_template import ATOMIC_NUMBER
+    assert ATOMIC_NUMBER["ni"] == 28 and ATOMIC_NUMBER["cu"] == 29 and ATOMIC_NUMBER["zn"] == 30

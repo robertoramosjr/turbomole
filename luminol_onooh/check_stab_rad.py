@@ -1,6 +1,6 @@
 """Read the UKS stability result ($scfinstab urpa, escf.out) of each species and write
 .stages/STABILITY_OK (or STABILITY_FAIL) in its production dir (regra dura 7).
-Stable = lowest eigenvalue of the stability problem > 0 (Eh). Also records <S*S>.
+Stable = lowest UKS-RPA excitation energy (escf urpa, manual §8.4.5: urpa = excitations out of UHF/UKS references; there is no UKS stability keyword) > 0 Eh => no real instability. Also records <S*S>.
 Usage: python3 check_stab_rad.py <root> <species> [...]"""
 import os
 import re
@@ -40,7 +40,7 @@ def main(root, species):
         ok = ev > 0
         os.makedirs(os.path.join(d, PROD, ".stages"), exist_ok=True)
         open(os.path.join(d, PROD, ".stages", "STABILITY_OK" if ok else "STABILITY_FAIL"), "w").write(
-            f"lowest_eigenvalue={ev:.6e} Eh  <S*S>={s2}  (escf urpa, M06-2X)\n")
+            f"lowest_rpa_excitation={ev:.6e} Eh  <S*S>={s2}  (escf urpa, M06-2X)\n")
         print(f"{s}: {"ESTAVEL" if ok else "INSTAVEL"} lowest={ev:.4e} Eh <S*S>={s2}")
 
 
