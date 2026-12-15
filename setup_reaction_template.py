@@ -104,6 +104,12 @@ def add_radsize(text, radsize):
                   text, count=1, flags=re.MULTILINE)
 
 
+def check_composite(functional, basis, disp):
+    """r2SCAN-3c is defined with def2-mTZVPP and carries its own D4 + gCP."""
+    if functional == "r2scan-3c" and (basis != "def2-mTZVPP" or disp != "none"):
+        raise ValueError("r2scan-3c requires --basis def2-mTZVPP --disp none")
+
+
 def build_arg_parser():
     p = argparse.ArgumentParser(
         description="Build a Turbomole reaction-path template (optional COSMO-GCM).")
@@ -121,6 +127,8 @@ def build_arg_parser():
     p.add_argument("--cosmo", action=argparse.BooleanOptionalAction, default=True)
     p.add_argument("--itrvec", type=int, default=0,
                    help="Transition vector index (statpt order) for jobex -trans; 0 = minimum")
+    p.add_argument("--scfconv", type=int, default=None, help="Override $scfconv")
+    p.add_argument("--ricore", type=int, default=4000, help="$ricore in MB")
     p.add_argument("--output-dir", required=True)
     return p
 
@@ -195,6 +203,8 @@ def main():
     except ImportError:
         sys.exit("This script requires pexpect: pip install pexpect")
 
+    check_composite(args.functional, args.basis, args.disp)
+
     if os.path.exists(args.output_dir):
         raise FileExistsError(f"{args.output_dir} already exists -- refusing to overwrite.")
     os.makedirs(args.output_dir)
@@ -220,7 +230,9 @@ def main():
         raise RuntimeError(f"control lacks $rik -- check {log_path}")
 
     text = add_disp_senex(text, args.disp, args.ri == "senex")
-    text = patch_control(text, cosmo=args.cosmo, itrvec=args.itrvec)
+    text = patch_control(text, cosmo=args.cosmo, itrvec=args.itrvec, ricore=args.ricore)
+    if args.scfconv:
+        text = re.sub(r"^\$scfconv\s+\d+", f"$scfconv   {args.scfconv}", text, flags=re.MULTILINE)
     if args.functional.startswith("r2scan"):
         text = add_radsize(text, 8)
     with open(control_path, "w") as f:

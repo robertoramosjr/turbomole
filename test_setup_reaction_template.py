@@ -1,6 +1,6 @@
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from setup_reaction_template import add_radsize, patch_control
+from setup_reaction_template import add_radsize, check_composite, patch_control
 
 BASE = ("$title\n$coord    file=coord\n$scfiterlimit       30\n$scfconv        7\n"
         "$maxcor    2500 MiB  per_core\n$ricore      500\n$dft\n   functional pbe0\n"
@@ -60,3 +60,14 @@ def test_radsize_added_once_for_r2scan():
     out = add_radsize(add_radsize(ctl, 8), 8)
     assert out.count("radsize") == 1
     assert "$dft\n   radsize   8\n    functional" in out
+
+
+def test_composite_r2scan3c_requires_own_basis_and_no_d3():
+    check_composite("r2scan-3c", "def2-mTZVPP", "none")
+    check_composite("pbe0", "def2-TZVP", "d3bj")
+    for basis, disp in (("def2-TZVP", "none"), ("def2-mTZVPP", "d3bj")):
+        try:
+            check_composite("r2scan-3c", basis, disp)
+        except ValueError:
+            continue
+        raise AssertionError((basis, disp))
