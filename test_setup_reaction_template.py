@@ -1,6 +1,6 @@
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from setup_reaction_template import add_radsize, check_composite, patch_control
+from setup_reaction_template import add_radsize, check_composite, check_electrons, patch_control
 
 BASE = ("$title\n$coord    file=coord\n$scfiterlimit       30\n$scfconv        7\n"
         "$maxcor    2500 MiB  per_core\n$ricore      500\n$dft\n   functional pbe0\n"
@@ -71,3 +71,17 @@ def test_composite_r2scan3c_requires_own_basis_and_no_d3():
         except ValueError:
             continue
         raise AssertionError((basis, disp))
+
+
+def test_check_electrons_catches_ignored_charge():
+    coord = "$coord\n 0.0 0.0 0.0 o\n 0.0 0.0 1.8 h\n$end\n"
+    anion = "$closed shells\n a       1-5                                    ( 2 )\n$end\n"
+    radical = ("$uhf\n$alpha shells\n a       1-5        ( 1 )\n"
+               "$beta shells\n a       1-4        ( 1 )\n$end\n")
+    assert check_electrons(anion, coord, -1) == 10
+    assert check_electrons(radical, coord, 0) == 9
+    try:
+        check_electrons(radical, coord, -1)
+    except ValueError:
+        return
+    raise AssertionError("neutral occupation accepted for an anion")

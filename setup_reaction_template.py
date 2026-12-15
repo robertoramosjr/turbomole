@@ -110,6 +110,32 @@ def check_composite(functional, basis, disp):
         raise ValueError("r2scan-3c requires --basis def2-mTZVPP --disp none")
 
 
+ATOMIC_NUMBER = {"h": 1, "he": 2, "li": 3, "be": 4, "b": 5, "c": 6, "n": 7, "o": 8,
+                 "f": 9, "ne": 10, "na": 11, "mg": 12, "al": 13, "si": 14, "p": 15,
+                 "s": 16, "cl": 17}
+
+
+def check_electrons(control_text, coord_text, charge):
+    """Occupied electrons in control must equal sum(Z) - charge (all-electron)."""
+    block = coord_text.split("$coord", 1)[1].split("$", 1)[0]
+    nuclear = sum(ATOMIC_NUMBER[line.split()[3].lower()]
+                  for line in block.split("\n")[1:] if len(line.split()) >= 4)
+    electrons = 0
+    for group in ("closed shells", "alpha shells", "beta shells"):
+        m = re.search(rf"^\${group}\s*\n((?:(?!\$).*\n)*)", control_text, re.MULTILINE)
+        if not m:
+            continue
+        for ranges, occ in re.findall(r"^\s*\S+\s+([\d,\-]+)\s+\(\s*(\d+)\s*\)",
+                                      m.group(1), re.MULTILINE):
+            for part in ranges.split(","):
+                lo, _, hi = part.partition("-")
+                electrons += (int(hi or lo) - int(lo) + 1) * int(occ)
+    if electrons != nuclear - charge:
+        raise ValueError(f"control has {electrons} electrons, expected {nuclear - charge} "
+                         f"(sum Z {nuclear}, charge {charge})")
+    return electrons
+
+
 def build_arg_parser():
     p = argparse.ArgumentParser(
         description="Build a Turbomole reaction-path template (optional COSMO-GCM).")
@@ -161,6 +187,7 @@ def run_define(work_dir, charge, functional, basis, grid, ri, log_path):
         send(f"b all {basis}", wait=2.0)
         send("*", wait=1.0)
         send("eht", wait=1.0)
+        send("y", wait=1.0)  # default Hueckel parameters, asked BEFORE the charge
         send(str(charge), wait=1.0)
         advance_to(child, ["GENERAL MENU"], max_steps=30, step_wait=4)
 
@@ -228,6 +255,8 @@ def main():
         raise RuntimeError(f"control lacks functional {args.functional} -- check {log_path}")
     if args.ri == "rijk" and "$rik" not in text:
         raise RuntimeError(f"control lacks $rik -- check {log_path}")
+
+    check_electrons(text, open(coord).read(), args.charge)
 
     text = add_disp_senex(text, args.disp, args.ri == "senex")
     text = patch_control(text, cosmo=args.cosmo, itrvec=args.itrvec, ricore=args.ricore)
