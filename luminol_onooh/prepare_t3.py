@@ -36,6 +36,8 @@ def read_coord(path):
         body = handle.read().split("$coord")[1].split("\n$")[0]
     atoms = []
     for line in body.strip().splitlines():
+        if "natoms=" in line:          # "$coord natoms= N" header written by define
+            continue
         x, y, z, el = line.split()[:4]
         atoms.append((el.lower(), float(x) * BOHR, float(y) * BOHR, float(z) * BOHR))
     return atoms
