@@ -51,7 +51,7 @@ actual -r >/dev/null 2>&1 || true
 
 run_opt() {   # $1 = "" or "-trans"
   [ -f .stages/OPT_OK ] && return 0
-  rm -f GEO_OPT_FAILED not.converged
+  rm -f GEO_OPT_FAILED not.converged .stages/FAILED
   run_watched jobex -ri -c 800 $1 > jobex.out 2>&1; rc=$?
   [ $rc -eq 124 ] && fail "jobex stalled (watchdog)"
   if [ -f GEO_OPT_CONVERGED ]; then touch .stages/OPT_OK
@@ -70,7 +70,7 @@ run_freq() {
   awk '$1 ~ /^[0-9]+$/ && $3+0 < 0 {print $1, $3}' vibspectrum > imaginary_modes.txt
   echo "imaginary modes: $(wc -l < imaginary_modes.txt)"
   # a minimum (no TS control) with a real imaginary mode is a saddle: not FREQ_OK
-  if ! grep -q "itrvec" control && awk "\$2+0 < -50 {f=1} END {exit !f}" imaginary_modes.txt; then
+  if ! grep -Eq "itrvec +[1-9]" control && awk "\$2+0 < -50 {f=1} END {exit !f}" imaginary_modes.txt; then
     fail "aoforce: imaginary mode below -50 cm-1 in a minimum (saddle point)"
   fi
   touch .stages/FREQ_OK
