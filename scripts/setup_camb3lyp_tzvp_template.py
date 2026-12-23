@@ -87,6 +87,9 @@ def run_define(work_dir, charge, grid, log_path, basis="def2-TZVP"):
         send("")
         send(str(charge))
         send("")
+        # open shell only: define asks about natural orbitals before the general menu
+        if child.expect(["NATURAL ORBITALS", pexpect.TIMEOUT], timeout=8) == 0:
+            send("n")
         send("dft")
         send("func cam-b3lyp")
         send(f"grid {grid}")

@@ -10,6 +10,7 @@ What it does (idempotent):
   * $scfiterlimit -> 1500 (house rule, TURBOMOLE skill regra 10)
   * rebuilds $atoms with a basis and jbas assignment per element
   * adds '$jbas file=auxbasis' (RI-J aux basis, copied into the dir)
+  * open shell ($uhf): $scfinstab rpas -> urpa
   * keeps the $ecp / $dft / $soes / $scfinstab lines written by define
 """
 import argparse
@@ -63,6 +64,8 @@ def main():
     ranges = element_ranges(os.path.join(a.dir, 'coord'))
     text = re.sub(r'^\$atoms\n.*?(?=^\$)', atoms_block(ranges), text, count=1, flags=re.S | re.M)
     text = re.sub(r'^\$scfiterlimit\s+\d+', '$scfiterlimit       1500', text, flags=re.M)
+    if re.search(r'^\$uhf\b', text, flags=re.M):
+        text = re.sub(r'^\$scfinstab\s+rpas', '$scfinstab urpa', text, flags=re.M)
     if '$jbas' not in text:
         text = text.replace('$basis    file=basis', '$basis    file=basis\n$jbas    file=auxbasis', 1)
     open(ctl, 'w').write(text)
